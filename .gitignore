@@ -1,0 +1,12 @@
+node_modules/
+public/
+dist/
+*.txt
+*.zip
+.DS_Store
+screens/
+local-art/
+
+frames-4k/
+.env*
+*.log
