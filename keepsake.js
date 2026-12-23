@@ -69,14 +69,15 @@ export async function record({
     target = audio.createMediaStreamDestination(),
     out = document.createElement("canvas"),
     ctx = out.getContext("2d");
+  const mobile = navigator.maxTouchPoints > 0;
   const scale = Math.min(
-    1920 / Math.max(innerWidth, innerHeight),
-    1080 / Math.min(innerWidth, innerHeight),
+    (mobile ? 1280 : 1920) / Math.max(innerWidth, innerHeight),
+    (mobile ? 720 : 1080) / Math.min(innerWidth, innerHeight),
     2,
   );
   out.width = Math.round((innerWidth * scale) / 2) * 2;
   out.height = Math.round((innerHeight * scale) / 2) * 2;
-  const stream = out.captureStream(30);
+  const stream = out.captureStream(mobile ? 24 : 30);
   stream.addTrack(target.stream.getAudioTracks()[0]);
   const chunks = [];
   let rec, src, timer, stop, abort;
@@ -95,7 +96,7 @@ export async function record({
     seek(0);
     rec = new MediaRecorder(stream, {
       mimeType: mime,
-      videoBitsPerSecond: 8000000,
+      videoBitsPerSecond: mobile ? 4200000 : 8000000,
       audioBitsPerSecond: 192000,
     });
     const done = new Promise((resolve, reject) => {
@@ -108,7 +109,13 @@ export async function record({
     });
     document.addEventListener("visibilitychange", hidden);
     const begin = audio.currentTime;
-    let previous = -1;
+    let previous = -1,
+      lastPaint = 0;
+    const video = stream.getVideoTracks()[0];
+    const stall = () => abort(Error("画面中断，请保持前台并重试"));
+    video.onended = stall;
+    const start = performance.now();
+
     rec.start();
     src?.start(begin);
     job = {
@@ -117,12 +124,19 @@ export async function record({
       },
       paint(canvas, t) {
         const elapsed = audio.currentTime - begin;
+        if (elapsed - lastPaint > 1.2 || video.muted) {
+          stall();
+          return;
+        }
+        if (lastPaint && elapsed - lastPaint < 1 / (mobile ? 26 : 33)) return;
+        lastPaint = elapsed;
         if (score) score(audio, t, target);
         ctx.drawImage(canvas, 0, 0, out.width, out.height);
         const writing = document.getElementById("tree-writing");
         if (writing && t >= 19.9)
           ctx.drawImage(writing, 0, 0, out.width, out.height);
         drawBrand(ctx, t, draft);
+        video.requestFrame?.();
         if (Math.floor(elapsed) !== previous) {
           previous = Math.floor(elapsed);
           notify(
@@ -133,9 +147,17 @@ export async function record({
         }
       },
     };
-    timer = setTimeout(() => {
-      if (rec.state === "recording") rec.stop();
-    }, seconds * 1000);
+    timer = setInterval(() => {
+      if (
+        performance.now() - start > seconds * 1000 + 2500 ||
+        audio.currentTime - begin - lastPaint > 1200 / 1000
+      )
+        return stall();
+      if (audio.currentTime - begin >= seconds && rec.state === "recording") {
+        if (lastPaint < seconds - 0.45) return stall();
+        rec.stop();
+      }
+    }, 80);
     await done;
     const blob = new Blob(chunks, { type: mime.split(";")[0] });
     if (blob.size < 1024) throw Error("视频未生成，请重试");
@@ -147,7 +169,7 @@ export async function record({
     );
   } finally {
     job = null;
-    clearTimeout(timer);
+    clearInterval(timer);
     document.removeEventListener("visibilitychange", hidden);
     if (rec?.state === "recording") rec.stop();
     stream.getTracks().forEach((t) => t.stop());
@@ -183,10 +205,6 @@ function drawBrand(ctx, t, draft) {
   }
   if (brand.enabled) {
     const fade = Math.min(1, Math.max(0, (t - 21.9) / 0.8));
-    ctx.textAlign = "right";
-    ctx.globalAlpha = 0.55 * (1 - fade);
-    ctx.font = "italic " + size * 0.85 + "px Georgia";
-    ctx.fillText("✦ " + brand.name, w * 0.958, h * 0.94);
     ctx.globalAlpha = 0.94 * fade;
     ctx.textAlign = "center";
     ctx.font = "italic " + size * 0.81 + "px Georgia";

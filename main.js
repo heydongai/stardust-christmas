@@ -367,7 +367,7 @@ let openingKey;
 function frame(now) {
   if (!job) hands(now);
   if (job) t = job.time();
-  if (!paused)
+  else if (!paused)
     t = (t + Math.max(0, Math.min(0.2, (now - last) / 1000))) % duration;
   last = now;
   music();
@@ -503,3 +503,7 @@ if (!initial && new URLSearchParams(location.search).has("create")) {
   if (gateDialog) gateDialog.addEventListener("close", begin, { once: true });
   else begin();
 }
+
+let filmPaused;
+ document.addEventListener("film-open",()=>{filmPaused=paused;pause(true)});
+ document.addEventListener("film-close",()=>pause(filmPaused));

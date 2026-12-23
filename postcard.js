@@ -81,6 +81,7 @@ export function postcard({
   panel.hidden = true;
   panel.innerHTML = `<div class="pc-status" role="status"><span></span><button class="pc-save" hidden>保存离线贺卡</button></div>
     <div class="pc-link" hidden><input readonly aria-label="贺卡链接"></div>
+    <button class="pc-watch" hidden style="color:#ffdec6;font-size:15px;padding:10px">视频已生成　▷ 点击查看</button>
     <div class="pc-bar"><button class="pc-back">‹　修改</button><button class="pc-film">保存视频</button><button class="pc-copy">复制分享链接</button></div>`;
   document.body.append(panel);
   document.head.append(style);
@@ -104,6 +105,38 @@ export function postcard({
   const film = panel.querySelector(".pc-film"),
     back = panel.querySelector(".pc-back");
   let videoFile;
+  const watch = panel.querySelector(".pc-watch");
+  watch.onclick = () => {
+    if (!videoFile) return;
+    const box = document.createElement("dialog"),
+      player = document.createElement("video"),
+      close = document.createElement("button");
+    box.style.cssText =
+      "padding:10px;border:1px solid #ffdcca55;background:#090914;border-radius:20px;color:white";
+    player.controls = true;
+    player.playsInline = true;
+    player.style.cssText =
+      "display:block;width:min(85vw,760px);max-height:72dvh;background:black";
+    const url = URL.createObjectURL(videoFile);
+    player.src = url;
+    close.textContent = "关闭";
+    close.style.cssText =
+      "display:block;margin:8px auto 0;padding:10px 30px;color:white";
+    close.onclick = () => box.close();
+    box.onclose = () => {
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+      URL.revokeObjectURL(url);
+      box.remove();
+      document.dispatchEvent(new Event("film-close"));
+    };
+    box.append(player, close);
+    document.body.append(box);
+    box.showModal();
+    document.dispatchEvent(new Event("film-open"));
+    player.play().catch(() => {});
+  };
   function lock(v) {
     back.disabled = send.disabled = film.disabled = v;
   }
@@ -117,6 +150,7 @@ export function postcard({
       status.textContent = "正在生成视频，请保持页面打开";
       try {
         videoFile = await onRecord(draft, (x) => (status.textContent = x));
+        watch.hidden = false;
         film.textContent = "保存到本地";
         status.textContent = "视频已生成，点「保存到本地」";
       } catch (e) {
@@ -147,7 +181,7 @@ export function postcard({
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    status.textContent = "请在下载列表中查看视频";
+    status.textContent = "已发起下载";
   };
   let draft = null,
     shareId = 0;
@@ -255,6 +289,7 @@ export function postcard({
   save.onclick = download;
   panel.querySelector(".pc-back").onclick = () => {
     shareId++;
+    watch.hidden = true;
     videoFile = null;
     panel.hidden = true;
     document.body.classList.remove("pc-view");
@@ -368,6 +403,7 @@ export function postcard({
       setData(view);
       draft = data;
       count("preview");
+      watch.hidden = true;
       videoFile = null;
       film.textContent = "保存视频";
       if (!fileMode)
