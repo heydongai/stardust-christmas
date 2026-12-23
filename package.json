@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node flight.test.js && node test.js && node sharing.test.js",
+    "test": "node run-tests.mjs",
     "dev": "vite",
     "build": "vite build",
-    "assets": "bash assets.sh"
+    "assets": "node assets.mjs"
   },
   "keywords": [],
   "author": "",

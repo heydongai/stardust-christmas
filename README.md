@@ -1,14 +1,12 @@
 # Stardust Christmas · 星尘圣诞夜
 
-**[在线体验](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)** · [English](README.en.md) · [下载离线演示](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/Stardust.html) · [观看 21 秒演示](docs/demo.mp4) · [下载源码](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+**[在线体验](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)** · [English](README.en.md) · [下载离线演示](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/Stardust.html) · [下载高清 MP4](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/demo.mp4) · [下载源码](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
 
-点击右上角「开启手势」，允许摄像头访问。双掌张开可暂停，放下再张开可继续。拇指和食指捏合可放烟花，回忆照片出现时捏合可放大照片。离线演示仅供播放，不含手势。
+[![21.6 秒无声循环演示：星尘聚树、礼物飞舞、烟花与祝福。点击进入互动版](docs/demo.webp)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
 
-**如果星星可以许愿，那今晚的每一颗，都送给你。**
+**21.6 秒无声循环演示** · 点画面打开互动版。想送人？点「送给 TA」，写好祝福，预览后再复制链接。
 
-用 Three.js 做的一棵 3D 粒子圣诞树。礼盒从枝头飞向四周，金色光带留在树上。等星星写完祝福，两朵烟花会在夜空里绽开。
-
-[![绿树、礼物与金色灯带，点击观看视频](docs/preview.jpg)](docs/demo.mp4)
+手机先点「照片与设置」。要玩手势，用系统浏览器打开在线版，点「开启手势」并允许摄像头。双掌张开可暂停，放下再张开可继续。拇指和食指捏合可放烟花，照片出现时捏合可放大照片。两次动作之间先松手约半秒，避免持续举手反复触发。
 
 ### 只想看动画？
 
@@ -16,7 +14,7 @@
 
 ### 想送给一个人？
 
-运行下方完整版，点「送给 TA」，写一句祝福，点「预览」。满意后选择「保存离线贺卡」，将下载的 HTML 文件发给对方。试试写一句「明年也一起看雪，好不好？」
+打开在线体验或运行下方完整版，点「送给 TA」，写一句祝福，点「预览」。满意后选择「保存离线贺卡」，将下载的 HTML 文件发给对方。试试写一句「明年也一起看雪，好不好？」
 
 ## 本机运行
 
@@ -30,7 +28,9 @@ npm run assets
 npm run dev
 ```
 
-首次安装和准备资源需要联网。`npm run assets` 使用 Bash 和 curl，将 MediaPipe 的 WASM 运行文件复制到 `public/`，并从 Google Storage 下载 `hand.task`。仅播放动画时可以跳过此步，手势功能及相关测试需要这些资源。
+首次安装和准备资源需要联网。`npm run assets` 使用 Node.js 将 MediaPipe 的 WASM 运行文件复制到 `public/`，并从 Google Storage 下载 `hand.task`。仅播放动画时可以跳过此步，手势功能及相关测试需要这些资源。
+
+如果模型下载失败，[手动下载模型](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task)，保存为项目里的 `public/hand.task`，再运行 `npm run assets` 校验。若 5178 端口被占用，运行 `npm run dev -- --port 5180`，打开终端显示的地址。
 
 | 本地地址 | 画面 |
 | --- | --- |
@@ -55,17 +55,17 @@ npm run dev
 
 ## 构建与验证
 
-运行 `npm run build` 生成 `dist/`。将整个目录部署到静态站点，保留 `postcard-template.txt` 供下载贺卡使用。开发或构建入口需要 HTTP 服务，只有导出的单文件贺卡适合直接打开。
+运行 `npm run build` 生成 `dist/`。将整个目录部署到静态站点，保留 `postcard-template.txt` 供下载贺卡使用。开发或构建入口需要 HTTP 服务，单文件贺卡和 `docs/Stardust.html` 可直接打开。
 
-保持开发服务器运行，在另一终端依次执行以下命令。浏览器测试通过 Playwright 启动已安装的 Chrome。
+完成 `npm ci` 和 `npm run assets` 后执行以下命令。需安装 Chrome。测试会自动启动并关闭独立的本地服务器。
 
 ```sh
 npm test
 ```
 
-- `npm test` 运行 `flight.test.js` 检查时间曲线，再运行 `test.js` 检查横竖屏、暂停、照片和模拟摄像头初始化，截图写入 `screens/`。实际手势识别和手机流畅度仍需真机验证。
-- `sharing.test.js` 复用前一步生成的 `screens/1.jpg` 和 `screens/14.jpg`，在新浏览器上下文验证链接，在断网环境验证下载的 HTML，核对昵称、祝福及照片。
-- 两项浏览器测试默认访问 `http://localhost:5178`。测试已部署版本时可通过环境变量 `URL` 指定地址。
+- `npm test` 运行 `flight.test.js` 检查时间曲线、运行 `gesture.test.js` 检查手势触发与释放，再运行 `test.js` 检查横竖屏、暂停、照片和模拟摄像头初始化，截图写入 `screens/`。实际手势识别和手机流畅度仍需真机验证。
+- `sharing.test.js` 使用仓库自带的 `docs/preview.jpg`，在新浏览器上下文验证链接，在断网环境验证下载的 HTML，核对昵称、祝福及照片。
+- 测试已部署版本时可通过环境变量 `URL` 指定地址。
 
 ## 代码导览
 

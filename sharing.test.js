@@ -42,7 +42,7 @@ try {
   await p.fill("#postcard textarea", message);
   await p
     .locator("#pc-files")
-    .setInputFiles(["screens/1.jpg", "screens/14.jpg"]);
+    .setInputFiles(["docs/preview.jpg", "docs/preview.jpg"]);
   await p.waitForSelector(".pc-strip img");
   await p
     .locator(".pc-strip img")
@@ -66,6 +66,11 @@ try {
     });
     const page = await ctx.newPage();
     monitor(page);
+    const external = [];
+    if (offline)
+      page.on("request", (req) => {
+        if (/^https?:/.test(req.url())) external.push(req.resourceType());
+      });
     await page.goto(offline ? pathToFileURL(file).href : url);
     await page.waitForSelector("#postcard-intro");
     await page.keyboard.press("Space");
@@ -85,6 +90,7 @@ try {
     await page.screenshot({
       path: "screens/" + (offline ? "offline" : "link") + ".jpg",
     });
+    assert.deepEqual(external, []);
     await ctx.close();
     console.log(
       offline ? "Offline file passed" : "New browser context link passed",
