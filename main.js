@@ -165,6 +165,10 @@ function stopHands(label = "开启手势") {
   gate = gestureGate();
 }
 addEventListener("pagehide", () => stopHands());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && ($("cam").srcObject || $("hands").disabled))
+    stopHands("手势已暂停 · 重新开启");
+});
 let detector,
   gate = gestureGate(),
   stamp = 0;
