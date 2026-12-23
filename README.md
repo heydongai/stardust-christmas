@@ -1,24 +1,37 @@
-# Stardust Christmas · 星尘圣诞夜
+# 星尘圣诞夜 · 3D 粒子圣诞树
 
-**[在线体验](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)** · [English](README.en.md) · [下载离线演示](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/Stardust.html) · [下载高清 MP4](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/demo.mp4) · [下载源码](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+[![在线体验圣诞树](docs/try-zh.svg)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
 
-[![21.6 秒无声循环演示：星尘聚树、礼物飞舞、烟花与祝福。点击进入互动版](docs/demo.webp)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
+手机、电脑都能玩，无需安装。点上方按钮或下方动画，给喜欢的人送一棵圣诞树。
 
-**21.6 秒无声循环演示** · 点画面打开互动版。想送人？点「送给 TA」，写好祝福，预览后再复制链接。
+[![星尘聚成圣诞树，礼盒飞舞，烟花照亮祝福。点击进入互动版](docs/demo.webp)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
 
-手机先点「照片与设置」。要玩手势，用系统浏览器打开在线版，点「开启手势」并允许摄像头。双掌张开可暂停，放下再张开可继续。拇指和食指捏合可放烟花，照片出现时捏合可放大照片。两次动作之间先松手约半秒，避免持续举手反复触发。
+## 三步送出你的圣诞树
 
-### 只想看动画？
+1. **开始制作**　 手机点「照片与设置」→「送给 TA」，电脑直接点「送给 TA」。
+2. **写下祝福**　 试试「明年也一起看雪，好不好？」照片可不加，最多选 4 张。
+3. **发给对方**　 点「生成并复制链接」，把完整链接粘贴到聊天里发送。想先看效果，点「预览」，看完按第 1 步重新打开贺卡即可。
 
-下载 [Stardust.html](docs/Stardust.html)（在 GitHub 文件页选 **Download raw file**），用支持 WebGL 2 的 Chrome 打开，不用装环境。离线演示只供播放。仓库中的视频无声，不包含短视频配乐、配音和音效。网页自带可选的合成音乐。
+如果浏览器没能自动复制，手动复制输入框里的链接即可。
 
-### 想送给一个人？
+照片和祝福都在链接里，拿到链接的人都能看。若聊天软件截断了链接，可改用「保存离线贺卡」发送 HTML 文件。
 
-打开在线体验或运行下方完整版，点「送给 TA」，写一句祝福，点「预览」。满意后选择「保存离线贺卡」，将下载的 HTML 文件发给对方。试试写一句「明年也一起看雪，好不好？」
+### 想隔空放烟花？
 
-## 本机运行
+用手机系统浏览器或电脑浏览器[打开互动版](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)，点「开启手势」并允许使用摄像头。手机先点「照片与设置」。不授权也能看动画、制作贺卡。
 
-建议使用 Node.js 24、Chrome 和支持 WebGL 2 的设备。在项目目录执行以下命令。
+- 拇指和食指捏合可以放烟花，回忆照片出现时捏合可以放大照片。
+- 双掌张开暂停，放下再张开继续。两次动作之间松手约半秒。
+
+### 下载与其他版本
+
+[English](README.en.md) · [离线演示 HTML](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/Stardust.html) · [高清 MP4](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/demo.mp4) · [源码 ZIP](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+
+首页动画是 21.6 秒无声循环预览。高清 MP4 不含短视频配乐、配音和音效。离线演示可用支持 WebGL 2 的 Chrome 打开，无需网络，不含手势和制卡功能。
+
+## 本机运行（开发者）
+
+项目使用 Three.js。建议使用 Node.js 24、Chrome 和支持 WebGL 2 的设备。在项目目录执行以下命令。
 
 ```sh
 git clone https://github.com/heydongai/stardust-christmas.git

@@ -1,16 +1,30 @@
 # Stardust Christmas
 
-**[Try it online](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)** · [中文](README.md) · [Download HD MP4](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/demo.mp4) · [Source ZIP](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+[![Try the live tree](docs/try-en.svg)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
 
-[![21.6-second silent loop with gifts and fireworks. Open the interactive tree](docs/demo.webp)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
+Open the interactive tree in your browser. No installation required. [中文](README.md)
 
-**21.6-second silent loop** · Select the animation to open the interactive tree. Choose **送给 TA** to make a card.
+[![Select the animation to open the interactive tree](docs/demo.webp)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
 
-On mobile, open **照片与设置** first. In your browser, select **开启手势** and allow camera access. Show both palms to pause, lower them and repeat to resume. Pinch to launch fireworks or enlarge a visible photo. Release your hands for about half a second between gestures.
+## Send a Christmas card
 
-**Just watching?** Download [Stardust.html](docs/Stardust.html) using **Download raw file** and open it in Chrome with WebGL 2. No installation or internet needed. The demo video is silent. The site has optional synthesized music. The original soundtrack, narration and sound effects are not distributed.
+1. On mobile, tap **照片与设置** (photos and settings), then **送给 TA** (make a card). On desktop, select **送给 TA** directly.
+2. Write a greeting. Optionally add up to four photos.
+3. Select **生成并复制链接** (generate and copy link) and paste the full link into a message. If you choose **预览** (preview) first, repeat step 1 to return to the editor.
 
-## Make a card
+If copying fails, copy the link from the text field manually. Anyone with the link can view its contents. If a chat app cuts the link short, choose **保存离线贺卡** to send an HTML file instead.
+
+### Optional hand controls
+
+[Open the live tree](https://heydong-stardust-christmas.sweden1003.chatgpt.site/) and select **开启手势**. On mobile, open **照片与设置** first. Allow camera access for gestures only. Pinch to launch fireworks or enlarge a visible photo. Show both palms to pause, lower them and repeat to resume. Release your hands for about half a second between gestures.
+
+### Downloads
+
+[Offline HTML](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/Stardust.html) · [HD MP4](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/demo.mp4) · [Source ZIP](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+
+The 21.6-second loop and MP4 are silent. The offline viewer works in Chrome with WebGL 2 and excludes gestures and card creation.
+
+## Run locally (developers)
 
 Use Node.js 24, npm and Chrome. The interface is in Chinese.
 
