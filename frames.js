@@ -1,4 +1,4 @@
-import { Muxer, ArrayBufferTarget } from "mp4-muxer";
+import { Muxer, StreamTarget } from "mp4-muxer";
 // Only the production 44.1kHz stereo AAC-LC master. One chunk, 1024 priming samples.
 function original(mux, b) {
   const a = new Uint8Array(b),
@@ -58,19 +58,37 @@ export async function encode({
     codec: ultra ? "avc1.420033" : "avc1.420028",
     width: out.width,
     height: out.height,
-    bitrate: ultra ? 36000000 : 13000000,
+    bitrate: ultra ? 26000000 : 13000000,
     framerate: fps,
     latencyMode: "quality",
     avc: { format: "avc" },
   };
   if (!(await VideoEncoder.isConfigSupported(config)).supported)
     throw Error("编码格式不支持");
-  const target = new ArrayBufferTarget(),
+  // MP4 metadata is patched at the front on finalize. Keep immutable chunks
+  // and splice only the affected byte ranges, including reserved gaps.
+  let file = new Blob();
+  const target = new StreamTarget({
+      chunked: true,
+      chunkSize: 2 * 1024 * 1024,
+      onData(data, position) {
+        const gap = Math.max(0, position - file.size);
+        file = new Blob([
+          file.slice(0, position),
+          new Uint8Array(gap),
+          data,
+          file.slice(position + data.length),
+        ]);
+      },
+    }),
     mux = new Muxer({
       target,
       video: { codec: "avc", width: out.width, height: out.height },
       audio: { codec: "aac", sampleRate: 44100, numberOfChannels: 2 },
-      fastStart: "in-memory",
+      fastStart: {
+        expectedVideoChunks: total,
+        expectedAudioChunks: Math.ceil((seconds * 44100) / 1024) + 12,
+      },
     });
   if (source) original(mux, await (await fetch(source)).arrayBuffer());
   else await music(mux, score, seconds);
@@ -107,9 +125,10 @@ export async function encode({
         if (performance.now() - last > 30000) reject(Error("编码超时"));
       }, 1000);
       install({
+        abort: () => reject(Error("显存不足")),
         time: () => map(Math.min(i, total - 1) / fps),
         paint(canvas, t) {
-          if (i === total || encoder.encodeQueueSize >= 2) return;
+          if (i === total || encoder.encodeQueueSize >= (ultra ? 1 : 2)) return;
           try {
             paint(canvas, t);
             const f = new VideoFrame(out, {
@@ -124,7 +143,7 @@ export async function encode({
             last = performance.now();
             i++;
             if (i % 12 === 0)
-              notify("正在逐帧生成 · " + Math.floor((i * 100) / total) + "%");
+              notify(Math.min(99, Math.floor((i * 100) / total)));
             if (i === total) encoder.flush().then(resolve, reject);
           } catch (e) {
             reject(e);
@@ -133,10 +152,10 @@ export async function encode({
       });
     });
     if (received !== total) throw Error("帧数不足");
-    notify("正在封装 MP4…");
+    notify(100);
     mux.finalize();
-    if (!target.buffer?.byteLength) throw Error("封装失败");
-    return new Blob([target.buffer], { type: "video/mp4" });
+    if (!file.size) throw Error("封装失败");
+    return file.slice(0, file.size, "video/mp4");
   } finally {
     install(null);
     clearInterval(timer);

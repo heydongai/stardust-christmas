@@ -49,7 +49,11 @@ const tickCTA = installCTA(!!initial);
 
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(41, 1, 0.04, 90),
-  renderer = new T.WebGLRenderer({ antialias: true });
+  renderer = new T.WebGLRenderer({
+    antialias: false,
+    depth: false,
+    stencil: false,
+  });
 document.body.append(renderer.domElement);
 renderer.setClearColor(0x000106);
 const fx = new EffectComposer(renderer);
@@ -61,6 +65,8 @@ function resize(width, height) {
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
     fx.setSize(width, height);
+    if (Math.max(width, height) > 1920)
+      fx.passes[1].setSize(width / 2, height / 2);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     document.getElementById("tree-writing").dataset.exportSize =
@@ -390,7 +396,7 @@ function frame(now) {
   $("seek").value = t;
   const blend = replayMix(t);
   const key = [innerWidth, innerHeight, yaw, pitch, zoom].join("/");
-  if (blend > 0 && openingKey !== key) {
+  if (!job && blend > 0 && openingKey !== key) {
     celebrate(0, { yaw, pitch, zoom, greeting });
     memories.tick(0);
     sky.tick(0, true);
@@ -401,7 +407,7 @@ function frame(now) {
     opening.getContext("2d").drawImage(canvas, 0, 0);
     openingKey = key;
   }
-  opening.style.opacity = blend;
+  opening.style.opacity = job ? 0 : blend;
   celebrate(t, { yaw, pitch, zoom, greeting });
   card.tick(t);
   memories.tick(t, yaw);
@@ -424,7 +430,8 @@ function frame(now) {
           : "捏合放烟花 · 双掌定格"
       : tips[paused ? 2 : canOpen() ? 1 : 0];
   fx.render();
-  job?.paint(canvas, t);
+  if (job && renderer.getContext().isContextLost()) job.abort();
+  else job?.paint(canvas, t);
   tickCTA(t);
   requestAnimationFrame(frame);
 }

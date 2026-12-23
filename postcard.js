@@ -159,6 +159,22 @@ export function postcard({
     for (const item of choices) item.disabled = v;
     back.disabled = send.disabled = film.disabled = v;
   }
+  function progress(percent) {
+    film.setAttribute("aria-busy", "true");
+    film.style.background =
+      "linear-gradient(90deg,#ffb5c9 " +
+      percent +
+      "%,#ffe9ee " +
+      percent +
+      "%)";
+    film.style.opacity = "1";
+    film.textContent =
+      percent === 100
+        ? "正在封装…"
+        : percent === 0
+          ? "准备中…"
+          : "生成中 " + percent + "%";
+  }
   film.onclick = async () => {
     const id = ++shareId;
     result.hidden = true;
@@ -166,20 +182,20 @@ export function postcard({
       lock(true);
       document.body.classList.add("recording");
       save.hidden = true;
-      status.textContent = "正在生成视频，请保持页面打开";
+      status.textContent = "";
+      progress(0);
       try {
-        videoFile = await onRecord(
-          draft,
-          (x) => (status.textContent = x),
-          quality,
-        );
+        videoFile = await onRecord(draft, progress, quality);
         watch.hidden = false;
         film.textContent = "保存到本地";
-        status.textContent = "视频已生成，点「保存到本地」";
+        status.textContent = "";
       } catch (e) {
+        film.textContent = "重新生成";
         status.textContent = e.message || "生成失败，请尝试系统浏览器";
         save.hidden = false;
       } finally {
+        film.style.background = "#ffcbd5";
+        film.removeAttribute("aria-busy");
         lock(false);
         document.body.classList.remove("recording");
       }
