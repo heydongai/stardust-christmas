@@ -1,6 +1,8 @@
 # Stardust Christmas · 星尘圣诞夜
 
-[English](README.en.md) · [下载离线演示](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/Stardust.html) · [观看 21 秒演示](docs/demo.mp4) · [下载源码](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+**[在线体验](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)** · [English](README.en.md) · [下载离线演示](https://raw.githubusercontent.com/heydongai/stardust-christmas/main/docs/Stardust.html) · [观看 21 秒演示](docs/demo.mp4) · [下载源码](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+
+点击右上角「开启手势」，允许摄像头访问。双掌张开可暂停，放下再张开可继续。拇指和食指捏合可放烟花，回忆照片出现时捏合可放大照片。离线演示仅供播放，不含手势。
 
 **如果星星可以许愿，那今晚的每一颗，都送给你。**
 
@@ -38,7 +40,7 @@ npm run dev
 拖动环视，滚轮缩放，点击空白处放烟花。拖进度条或点底部章节可以跳转。空格暂停或继续，R 重播，H 切换净屏。手机双击画布可恢复控制栏，通过「照片与设置」展开菜单。
 
 - 「加入回忆照片」可在本机预览最多 8 张照片，载入后从第 6.25 秒开始播放。点击照片放大，关闭后恢复此前的播放状态。制作贺卡时只带入前 4 张。
-- 配乐和手势默认关闭。「开启手势」需在 localhost 或 HTTPS 下授权摄像头。双掌张开可暂停或继续，照片出现时捏合可放大。摄像头画面在本机处理。
+- 配乐和手势默认关闭。「开启手势」需在 localhost 或 HTTPS 下授权摄像头。双掌张开可暂停或继续，捏合可放烟花或放大正在展示的照片。摄像头画面在本机处理。
 
 ## 制作与分享贺卡
 

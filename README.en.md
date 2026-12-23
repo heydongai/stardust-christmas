@@ -1,6 +1,8 @@
 # Stardust Christmas
 
-[中文](README.md) · [Demo video](docs/demo.mp4) · [Source ZIP](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+**[Try it online](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)** · [中文](README.md) · [Demo video](docs/demo.mp4) · [Source ZIP](https://github.com/heydongai/stardust-christmas/archive/refs/heads/main.zip)
+
+Select **开启手势** in the upper right and allow camera access. Show both open palms to pause. Lower your hands and repeat to resume. Pinch your thumb and index finger to launch fireworks or enlarge a photo when one is on display. Gestures are available in the web app only.
 
 A Three.js Christmas card. Presents burst from the branches, a star traces a message over the water, and two fireworks light up the sky.
 
