@@ -153,20 +153,39 @@ $("sound").onclick = async () => {
 function music() {
   if (!paused && audio?.state === "running") score(audio, t);
 }
+import { gestureGate } from "./gestureGate.js";
+function stopHands(label = "开启手势") {
+  const cam = $("cam");
+  cam.srcObject?.getTracks().forEach((track) => track.stop());
+  cam.srcObject = null;
+  $("hands").textContent = label;
+  gate = gestureGate();
+}
+addEventListener("pagehide", () => stopHands());
 let detector,
-  prev = "",
+  gate = gestureGate(),
   stamp = 0;
 $("hands").onclick = async () => {
   let btn = $("hands"),
     cam = $("cam");
-  if (cam.srcObject) {
-    cam.srcObject.getTracks().forEach((x) => x.stop());
-    cam.srcObject = null;
-    btn.textContent = "开启手势";
-    return;
-  }
+  if (cam.srcObject) return stopHands();
+  if (!navigator.mediaDevices?.getUserMedia)
+    return stopHands("请用系统浏览器打开 HTTPS");
   btn.disabled = true;
+  btn.textContent = "正在准备手势…";
   try {
+    cam.srcObject = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: "user",
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+      },
+      audio: false,
+    });
+    cam.srcObject.getVideoTracks()[0].onended = () =>
+      stopHands("摄像头中断 · 重试");
+    await cam.play();
+    btn.textContent = "正在加载识别模型…";
     const { HandLandmarker, FilesetResolver } =
       await import("@mediapipe/tasks-vision");
     detector ??= await HandLandmarker.createFromOptions(
@@ -177,18 +196,25 @@ $("hands").onclick = async () => {
         numHands: 2,
       },
     );
-    cam.srcObject = await navigator.mediaDevices.getUserMedia({ video: true });
-    await cam.play();
+    if (!cam.srcObject) return;
     btn.textContent = "关闭手势";
   } catch (e) {
     console.error(e);
-    btn.textContent = "相机不可用 · 重试";
+    stopHands(
+      e.name === "NotAllowedError"
+        ? "请允许相机权限 · 重试"
+        : cam.srcObject
+          ? "模型加载失败 · 重试"
+          : "相机不可用 · 重试",
+    );
   } finally {
     btn.disabled = false;
   }
 };
 function hands(now) {
   if (
+    !detector ||
+    $("hands").disabled ||
     !$("cam").srcObject ||
     !$("cam").videoWidth ||
     $("cam").readyState < 2 ||
@@ -196,16 +222,30 @@ function hands(now) {
   )
     return;
   stamp = now;
-  let list = detector.detectForVideo($("cam"), now).landmarks.map(gesture);
+  let points;
+  try {
+    points = detector.detectForVideo($("cam"), now).landmarks;
+  } catch (e) {
+    console.error(e);
+    stopHands("识别中断 · 重试");
+    return;
+  }
+  const list = points.map(gesture);
   let state =
     list.filter((x) => x === "open").length === 2
       ? "stop"
       : list.includes("pinch")
         ? "gift"
         : "";
-  if (state !== prev && state === "stop") pause(!paused);
-  if (state === "gift" && prev !== state && canOpen()) open();
-  prev = state;
+  const action = gate(state, now);
+  if (!action || document.querySelector("dialog[open]")) return;
+  if (action === "stop") pause(!paused);
+  else if (canOpen()) open();
+  else {
+    const tip = points[list.indexOf("pinch")][8];
+    sky.launch(t, (1 - tip.x) * innerWidth, tip.y * innerHeight);
+    if (paused) pause(false);
+  }
 }
 const memories = album(scene, camera);
 
@@ -302,7 +342,14 @@ function frame(now) {
       : "点照片放大 · 拖动环视",
     mobile ? "已定格 · 滑动环视" : "已定格 · 拖动环视 · 滚轮穿行",
   ];
-  $("hint").textContent = tips[paused ? 2 : canOpen() ? 1 : 0];
+  $("hint").textContent =
+    $("cam").srcObject && !$("hands").disabled
+      ? paused
+        ? "放下再张开双掌继续"
+        : canOpen()
+          ? "捏合看照片 · 双掌定格"
+          : "捏合放烟花 · 双掌定格"
+      : tips[paused ? 2 : canOpen() ? 1 : 0];
   fx.render();
   requestAnimationFrame(frame);
 }
