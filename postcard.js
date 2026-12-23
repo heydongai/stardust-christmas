@@ -40,6 +40,10 @@ export function postcard({
   #pc-share{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;width:min(92vw,380px);box-sizing:border-box;text-align:center;color:#fff1ef;font:14px/1.5 system-ui;pointer-events:none}
   #pc-share [hidden]{display:none!important}
   #pc-share button,#pc-share input{pointer-events:auto}
+  #pc-share .pc-resolution{display:flex;align-items:center;background:#160e20ed;border:1px solid #ffdcd036;border-radius:26px;padding:3px 5px;margin-bottom:6px}
+  #pc-share .pc-resolution span{font-size:12px;color:#e8cbd1;padding:0 10px}
+  #pc-share .pc-resolution button{flex:1;min-height:44px;padding:6px 0;font-size:15px;border-radius:22px;touch-action:manipulation}
+  #pc-share .pc-resolution button[aria-pressed=true]{background:#ffcfdd;color:#38162a;font-weight:650}
   #pc-share .pc-back{font-size:13px;color:#ffdcda;padding:10px}
   #pc-share .pc-bar button{padding:11px 8px;font-size:14px}
   #pc-share .pc-bar .pc-film{flex:1;border:1px solid #ffdfd64d;border-radius:26px}
@@ -82,7 +86,8 @@ export function postcard({
   panel.innerHTML = `<div class="pc-status" role="status"><span></span><button class="pc-save" hidden>保存离线贺卡</button></div>
     <div class="pc-link" hidden><input readonly aria-label="贺卡链接"></div>
     <button class="pc-watch" hidden style="color:#ffdec6;font-size:15px;padding:10px">视频已生成　▷ 点击查看</button>
-    <div class="pc-bar"><button class="pc-back">‹　修改</button><select aria-label="视频清晰度" style="color:#ffdfce;background:#221728;border:0;border-radius:20px;padding:8px"><option value="720">720p</option><option selected value="1080">1080p</option><option value="2160">4K</option></select><button class="pc-film" style="background:#ffcbd5;color:#351425">保存视频</button><button class="pc-copy">复制分享链接</button></div>`;
+    <div class="pc-resolution" role="group" aria-label="视频清晰度"><span>清晰度</span><button type="button" value="720" aria-pressed="false">720p</button><button type="button" value="1080" aria-pressed="true">1080p</button><button type="button" value="2160" aria-pressed="false">4K</button></div>
+    <div class="pc-bar"><button class="pc-back">‹　修改</button><button class="pc-film" style="background:#ffcbd5;color:#351425">保存视频</button><button class="pc-copy">复制分享链接</button></div>`;
   document.body.append(panel);
   document.head.append(style);
   document.body.append(intro, dialog);
@@ -103,15 +108,21 @@ export function postcard({
     $(".pc-note").textContent = "预览和保存视频都在本机完成。照片不会上传。";
   const film = panel.querySelector(".pc-film"),
     back = panel.querySelector(".pc-back");
-  const quality = panel.querySelector("select");
-  quality.onchange = () => {
-    videoFile = null;
-    watch.hidden = true;
-    film.textContent = "保存视频";
-    status.textContent =
-      quality.value === "2160" ? "4K 生成较慢，请保持页面打开" : "";
-  };
-  let videoFile;
+  const choices = panel.querySelectorAll(".pc-resolution button");
+  let quality = 1080,
+    videoFile;
+  for (const choice of choices)
+    choice.onclick = () => {
+      if (choice.disabled || quality === Number(choice.value)) return;
+      quality = Number(choice.value);
+      for (const item of choices)
+        item.setAttribute("aria-pressed", String(item === choice));
+      videoFile = null;
+      watch.hidden = true;
+      film.textContent = "保存视频";
+      status.textContent =
+        quality === 2160 ? "4K 生成较慢，请保持页面打开" : "";
+    };
   const watch = panel.querySelector(".pc-watch");
   watch.onclick = () => {
     if (!videoFile) return;
@@ -145,7 +156,8 @@ export function postcard({
     player.play().catch(() => {});
   };
   function lock(v) {
-    quality.disabled = back.disabled = send.disabled = film.disabled = v;
+    for (const item of choices) item.disabled = v;
+    back.disabled = send.disabled = film.disabled = v;
   }
   film.onclick = async () => {
     const id = ++shareId;
@@ -159,7 +171,7 @@ export function postcard({
         videoFile = await onRecord(
           draft,
           (x) => (status.textContent = x),
-          Number(quality.value),
+          quality,
         );
         watch.hidden = false;
         film.textContent = "保存到本地";

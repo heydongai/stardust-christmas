@@ -27,6 +27,12 @@ try {
     }),
   );
   await p.locator(".pc-primary").tap();
+  const selected = p.locator('.pc-resolution button[aria-pressed="true"]');
+  assert.equal(await selected.textContent(), "1080p");
+  for (const label of ["4K", "720p", "1080p"]) {
+    await p.getByRole("button", { name: label, exact: true }).tap();
+    assert.equal(await selected.textContent(), label);
+  }
   await p.locator(".pc-copy").tap();
   const field = p.locator(".pc-link input");
   const url = await field.inputValue();
