@@ -1,10 +1,10 @@
 # 星尘圣诞夜 · 3D 粒子圣诞树
 
-[![在线体验圣诞树](docs/try-zh.svg)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
+[![在线体验圣诞树](docs/try-zh.svg)](https://heydongai.com/tree/)
 
 手机、电脑都能玩，无需安装。点上方按钮或下方动画，给喜欢的人送一棵圣诞树。
 
-[![星尘聚成圣诞树，礼盒飞舞，烟花照亮祝福。点击进入互动版](docs/demo.webp)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
+[![星尘聚成圣诞树，礼盒飞舞，烟花照亮祝福。点击进入互动版](docs/demo.webp)](https://heydongai.com/tree/)
 
 ## 三步送出你的圣诞树
 
@@ -18,7 +18,7 @@
 
 ### 想隔空放烟花？
 
-用手机系统浏览器或电脑浏览器[打开互动版](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)，点「开启手势」并允许使用摄像头。手机先点「照片与设置」。不授权也能看动画、制作贺卡。
+用手机系统浏览器或电脑浏览器[打开互动版](https://heydongai.com/tree/)，点「开启手势」并允许使用摄像头。手机先点「照片与设置」。不授权也能看动画、制作贺卡。
 
 - 拇指和食指捏合可以放烟花，回忆照片出现时捏合可以放大照片。
 - 双掌张开暂停，放下再张开继续。两次动作之间松手约半秒。

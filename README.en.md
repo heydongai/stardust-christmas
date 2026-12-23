@@ -1,10 +1,10 @@
 # Stardust Christmas
 
-[![Try the live tree](docs/try-en.svg)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
+[![Try the live tree](docs/try-en.svg)](https://heydongai.com/tree/)
 
 Open the interactive tree in your browser. No installation required. [中文](README.md)
 
-[![Select the animation to open the interactive tree](docs/demo.webp)](https://heydong-stardust-christmas.sweden1003.chatgpt.site/)
+[![Select the animation to open the interactive tree](docs/demo.webp)](https://heydongai.com/tree/)
 
 ## Send a Christmas card
 
@@ -16,7 +16,7 @@ If copying fails, copy the link from the text field manually. Anyone with the li
 
 ### Optional hand controls
 
-[Open the live tree](https://heydong-stardust-christmas.sweden1003.chatgpt.site/) and select **开启手势**. On mobile, open **照片与设置** first. Allow camera access for gestures only. Pinch to launch fireworks or enlarge a visible photo. Show both palms to pause, lower them and repeat to resume. Release your hands for about half a second between gestures.
+[Open the live tree](https://heydongai.com/tree/) and select **开启手势**. On mobile, open **照片与设置** first. Allow camera access for gestures only. Pinch to launch fireworks or enlarge a visible photo. Show both palms to pause, lower them and repeat to resume. Release your hands for about half a second between gestures.
 
 ### Downloads
 
