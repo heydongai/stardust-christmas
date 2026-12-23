@@ -154,7 +154,10 @@ function music() {
   if (!paused && audio?.state === "running") score(audio, t);
 }
 import { gestureGate } from "./gestureGate.js";
+let cameraEpoch = 0;
 function stopHands(label = "开启手势") {
+  cameraEpoch++;
+  $("hands").disabled = false;
   const cam = $("cam");
   cam.srcObject?.getTracks().forEach((track) => track.stop());
   cam.srcObject = null;
@@ -171,10 +174,11 @@ $("hands").onclick = async () => {
   if (cam.srcObject) return stopHands();
   if (!navigator.mediaDevices?.getUserMedia)
     return stopHands("请用系统浏览器打开 HTTPS");
+  const request = ++cameraEpoch;
   btn.disabled = true;
   btn.textContent = "正在准备手势…";
   try {
-    cam.srcObject = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: "user",
         width: { ideal: 640 },
@@ -182,9 +186,15 @@ $("hands").onclick = async () => {
       },
       audio: false,
     });
-    cam.srcObject.getVideoTracks()[0].onended = () =>
-      stopHands("摄像头中断 · 重试");
+    if (request !== cameraEpoch) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    cam.srcObject = stream;
+    stream.getVideoTracks()[0].onended = () =>
+      request === cameraEpoch && stopHands("摄像头中断 · 重试");
     await cam.play();
+    if (request !== cameraEpoch) return;
     btn.textContent = "正在加载识别模型…";
     const { HandLandmarker, FilesetResolver } =
       await import("@mediapipe/tasks-vision");
@@ -196,9 +206,10 @@ $("hands").onclick = async () => {
         numHands: 2,
       },
     );
-    if (!cam.srcObject) return;
+    if (request !== cameraEpoch || !cam.srcObject) return;
     btn.textContent = "关闭手势";
   } catch (e) {
+    if (request !== cameraEpoch) return;
     console.error(e);
     stopHands(
       e.name === "NotAllowedError"
@@ -208,7 +219,7 @@ $("hands").onclick = async () => {
           : "相机不可用 · 重试",
     );
   } finally {
-    btn.disabled = false;
+    if (request === cameraEpoch) btn.disabled = false;
   }
 };
 function hands(now) {

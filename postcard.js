@@ -25,7 +25,7 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
   #postcard .pc-info:empty{display:none}
   #postcard .pc-save{width:100%;margin-top:9px}
   #postcard .pc-link{margin-top:12px}
-  #postcard .pc-link input{font-size:13px!important;margin-bottom:6px!important}
+  #postcard .pc-link input{font-size:16px!important;margin-bottom:6px!important;-webkit-user-select:text;user-select:text}
   #postcard .pc-link button{width:100%}
   #postcard-intro{pointer-events:none;position:fixed;z-index:1;top:max(4%,env(safe-area-inset-top));left:50%;width:min(90vw,520px);transform:translateX(-50%);text-align:center;color:#ffe7e5;font:clamp(15px,2.1vw,23px)/1.6 Georgia,"Songti SC",serif;text-shadow:0 1px 10px #210717,0 0 17px #f388ae80;letter-spacing:.08em}
   #postcard-intro div{font:italic 15px/1.9 Georgia,"Songti SC",serif;color:#ffc4d2;letter-spacing:.12em}
@@ -53,7 +53,7 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
     <div class="pc-rows"><button class="pc-preview">预览</button><button class="pc-primary">生成并复制链接</button></div>
     <button class="pc-save">保存离线贺卡</button>
     <div class="pc-info" role="status" aria-live="polite"></div>
-    <div class="pc-link" hidden><input readonly aria-label="贺卡链接"><button>复制链接</button></div>`;
+    <div class="pc-link" hidden><input readonly aria-label="贺卡链接"><div class="pc-rows"><button>复制完整链接</button><button class="pc-open">打开贺卡</button></div></div>`;
   document.head.append(style);
   document.body.append(intro, dialog);
   const $ = (sel) => dialog.querySelector(sel);
@@ -158,7 +158,31 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
     }
   };
   $(".pc-save").hidden = !onDownload;
-  async function copy(id) {
+  // Start the browser write during the tap, even if images are still encoding.
+  function copyPhotoLink(pending, id) {
+    if (
+      typeof pending === "string" ||
+      !window.ClipboardItem ||
+      !navigator.clipboard?.write
+    )
+      return null;
+    try {
+      const text = pending.then((url) => {
+        if (id !== revision) throw new Error("贺卡内容已更改");
+        return new Blob([url], { type: "text/plain" });
+      });
+      text.catch(() => {});
+      return navigator.clipboard
+        .write([new ClipboardItem({ "text/plain": text })])
+        .then(
+          () => true,
+          () => false,
+        );
+    } catch {
+      return null;
+    }
+  }
+  async function copy(id, retry = false, early = null) {
     const url = link.value;
     const host = new URL(url).hostname;
     const local = /^(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1\]|)$/.test(
@@ -167,18 +191,53 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
     const warning = local
       ? " 本机地址仅供本机预览，发给别人请用离线贺卡。"
       : " 请自行粘贴发送。";
-    try {
-      await navigator.clipboard.writeText(url);
-      if (revision === id)
-        info.textContent = "链接已复制，尚未发送。" + warning;
-    } catch {
-      if (revision !== id) return;
-      link.focus();
+    function selectAll() {
+      link.focus({ preventScroll: true });
       link.select();
-      info.textContent = "请手动复制下方链接。" + warning;
+      link.setSelectionRange(0, url.length);
+      link.scrollLeft = 0;
+    }
+    function legacy() {
+      try {
+        selectAll();
+        return document.execCommand("copy");
+      } catch {
+        return false;
+      }
+    }
+    let copied = early ? await early : false;
+    if (revision !== id) return;
+    const firstLegacy = retry || /MicroMessenger/i.test(navigator.userAgent);
+    if (!copied && firstLegacy) copied = legacy();
+    if (!copied) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        if (revision !== id) return;
+        if (!firstLegacy) copied = legacy();
+      }
+    }
+    if (revision !== id) return;
+    if (copied) {
+      link.blur();
+      link.scrollLeft = 0;
+      info.textContent = "链接已复制，尚未发送。" + warning;
+    } else {
+      info.textContent =
+        "自动复制受限。长按下方链接，选择「全选」再点「复制」，或点「打开贺卡」。";
+      selectAll();
+      result.scrollIntoView({ block: "nearest" });
     }
   }
-  $(".pc-link button").onclick = () => copy(revision);
+  $(".pc-link button").onclick = () => copy(revision, true);
+  $(".pc-open").onclick = () => {
+    if (!link.value) return;
+    // A fragment-only navigation would leave the editor mounted.
+    const target = new URL(link.value);
+    target.search = "?card=1";
+    location.assign(target.href);
+  };
   async function submit(kind) {
     reset();
     for (const input of [to, from]) {
@@ -223,11 +282,15 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
         if (id === revision)
           info.textContent = "已请求下载，请在下载列表中确认。贺卡尚未发送。";
       } else {
-        const url = await makeLink(data);
+        const pending = makeLink(data);
+        const early = copyPhotoLink(pending, id);
+        const url = typeof pending === "string" ? pending : await pending;
         if (id !== revision) return;
         link.value = new URL(url).href;
         result.hidden = false;
-        await copy(id);
+        await copy(id, false, early);
+        if (id === revision && data.photos.length)
+          info.textContent += " 含照片的长链接可能被截断，建议另存离线贺卡。";
       }
     } catch (e) {
       if (id === revision)

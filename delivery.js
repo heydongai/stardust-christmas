@@ -13,6 +13,9 @@ async function pack(data, full) {
       throw Error("照片无法处理，请换用较小的 JPEG 或 PNG 文件。");
     }
   }
+  return encodeCard(data, photos);
+}
+function encodeCard(data, photos) {
   const card = validate({ ...data, message: data.message || fallback, photos });
   const bytes = new TextEncoder().encode(JSON.stringify(card));
   let bin = "";
@@ -50,10 +53,16 @@ export function readCard() {
     return null;
   }
 }
-export async function makeLink(data) {
+export function makeLink(data) {
+  // Keep text-only cards in the original tap, including on iOS.
+  return data.photos.length
+    ? pack(data, false).then(cardUrl)
+    : cardUrl(encodeCard(data, []));
+}
+function cardUrl(payload) {
   const url = new URL(location.href);
   url.search = "";
-  url.hash = "gift=" + (await pack(data, false));
+  url.hash = "gift=" + payload;
   return url.href;
 }
 export async function onDownload(data) {

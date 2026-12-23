@@ -30,6 +30,7 @@ try {
     "gesture.test.js",
     "test.js",
     "sharing.test.js",
+    "clipboard.test.js",
   ]) {
     const child = spawn(process.execPath, [file], { stdio: "inherit" });
     const [status] = await once(child, "exit");
