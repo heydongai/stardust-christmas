@@ -47,7 +47,7 @@ async function loadAlbum(files) {
   const out = [];
   const MAX = 1280;
 
-  for (const file of Array.from(files || []).slice(0, 8)) {
+  for (const file of Array.from(files || []).slice(0, 12)) {
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((resolve, reject) => {

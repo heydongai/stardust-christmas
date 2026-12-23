@@ -1,3 +1,5 @@
+import { job, record, installCTA, count } from "./keepsake.js";
+import { unseal } from "./private-link.js";
 import { postcard } from "./postcard.js";
 import {
   readCard,
@@ -17,7 +19,34 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { solstice } from "./solstice.js";
 import { album } from "./album.js";
 import { gesture } from "./team.js";
-const initial = readCard();
+let initial = readCard();
+if (!offline && location.hash.startsWith("#c=")) {
+  const prompt = document.createElement("dialog");
+  prompt.style.cssText =
+    "background:#190f1f;color:#ffe7e0;border:0;border-radius:18px;padding:24px";
+  prompt.textContent = "正在拆开贺卡…";
+  document.body.append(prompt);
+  prompt.showModal();
+  try {
+    initial = readCard(await unseal(location.hash));
+    if (!initial) throw Error();
+    prompt.remove();
+  } catch {
+    prompt.textContent = "贺卡已过期、链接不完整或网络暂时不可用。 ";
+    const retry = document.createElement("button");
+    retry.textContent = "重试";
+    retry.onclick = () => location.reload();
+    prompt.append(retry);
+    const home = document.createElement("a");
+    home.href = location.pathname;
+    home.textContent = " 自己制作";
+    home.style.color = "inherit";
+    prompt.append(home);
+    await new Promise(() => {});
+  }
+}
+const tickCTA = installCTA(!!initial);
+
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(41, 1, 0.04, 90),
   renderer = new T.WebGLRenderer({ antialias: true });
@@ -96,7 +125,7 @@ document.querySelectorAll("[data-t]").forEach(
     }),
 );
 onkeydown = (e) => {
-  if (document.querySelector("dialog[open]")) return;
+  if (job || document.querySelector("dialog[open]")) return;
   if (e.code == "KeyH") $("hide").click();
   if (e.code == "Space") {
     e.preventDefault();
@@ -279,6 +308,18 @@ async function onPreview(data) {
   last = performance.now();
 }
 const card = postcard({
+  onRecord: (draft, notify) => {
+    stopHands();
+    return record({
+      seconds: 26,
+      map: (x) => x,
+      score,
+      pause,
+      seek,
+      draft,
+      notify,
+    });
+  },
   initial,
   makeLink: (d) => makeLink({ ...d }),
   onPreview,
@@ -309,7 +350,7 @@ $("photo").onchange = async (e) => {
   e.target.value = "";
   if (await memories.load(files)) {
     $("mode").hidden = false;
-    current.photos = files.slice(0, 4);
+    current.photos = files.slice(0, 12);
     seek(6.25);
     pause(false);
     document.body.classList.remove("tools-open");
@@ -324,7 +365,8 @@ document.body.append(opening);
 let openingKey;
 
 function frame(now) {
-  hands(now);
+  if (!job) hands(now);
+  if (job) t = job.time();
   if (!paused)
     t = (t + Math.max(0, Math.min(0.2, (now - last) / 1000))) % duration;
   last = now;
@@ -366,11 +408,13 @@ function frame(now) {
           : "捏合放烟花 · 双掌定格"
       : tips[paused ? 2 : canOpen() ? 1 : 0];
   fx.render();
+  job?.paint(canvas, t);
+  tickCTA(t);
   requestAnimationFrame(frame);
 }
 last = performance.now();
 requestAnimationFrame(frame);
-function score(audio, t) {
+function score(audio, t, output = audio.destination) {
   const a = audio,
     n = a.currentTime;
   let s = score._;
@@ -378,7 +422,7 @@ function score(audio, t) {
     if (s) s.g.disconnect();
     const g = a.createGain();
     g.gain.value = 0.24;
-    g.connect(a.destination);
+    g.connect(output);
     s = score._ = { a, g, t, n, end: t - 0.001 };
   }
   s.t = t;
@@ -448,4 +492,14 @@ function score(audio, t) {
     }
   }
   s.end = end;
+}
+
+if (!initial && new URLSearchParams(location.search).has("create")) {
+  const gateDialog = document.querySelector("dialog[open]");
+  const begin = () => {
+    count("remake-start");
+    card.edit(current);
+  };
+  if (gateDialog) gateDialog.addEventListener("close", begin, { once: true });
+  else begin();
 }

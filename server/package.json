@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@edgeone/pages-blob": "^0.0.21",
+    "esbuild": "^0.28.2"
+  }
+}

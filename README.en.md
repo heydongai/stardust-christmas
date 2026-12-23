@@ -9,8 +9,8 @@ Open the interactive tree in your browser. Choose “拆开礼物 · 听原声�
 ## Send a Christmas card
 
 1. On mobile, tap **照片与设置** (photos and settings), then **送给 TA** (make a card). On desktop, select **送给 TA** directly.
-2. Write a greeting. Optionally add up to four photos.
-3. Select **预览贺卡** to preview the card, then **复制分享链接** to copy the link. Paste it into your chat. Use **修改** to return to the editor.
+2. Write a greeting. Optionally add up to 12 photos.
+3. Select **预览贺卡** to preview the card, then **加密分享** for photos or **复制分享链接** for text to copy the link. Paste it into your chat. Use **修改** to return to the editor.
 
 If copying fails, copy the link from the text field manually. Anyone with the link can view its contents. If a chat app cuts the link short, choose **保存离线贺卡** to send an HTML file instead.
 
@@ -38,9 +38,11 @@ npm run dev
 
 If the model download fails, [download the model](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task), save it as `public/hand.task` and rerun `npm run assets` to verify it. If port 5178 is busy, run `npm run dev -- --port 5180` and use the printed URL.
 
-Open http://localhost:5178/ and click **送给 TA**. Enter a greeting, optionally add up to four photos, then choose **预览贺卡** (preview) and **复制分享链接** (copy link). For offline use, choose **保存离线贺卡** after copying. Localhost links only work on your machine. To share a link, host the complete build on a public HTTPS site.
+Open http://localhost:5178/ and click **送给 TA**. Enter a greeting, optionally add up to 12 photos, then choose **预览贺卡** (preview) and **复制分享链接** (copy link). For offline use, choose **保存离线贺卡** after copying. Localhost links only work on your machine. To share a link, host the complete build on a public HTTPS site.
 
-**Privacy:** Links and exported files contain the greeting, names and any attached images. They are not encrypted. Anyone with a copy can read or forward them. Use only photos you have permission to share.
+**Live demo:** Preview and video recording run locally. Photo sharing uploads an encrypted card for seven days. Anyone with the full link can decrypt it.
+
+**Default self-hosted privacy:** Links and exported files contain the greeting, names and any attached images. They are not encrypted. Anyone with a copy can read or forward them. Use only photos you have permission to share.
 
 Drag to orbit, scroll to zoom, click to launch fireworks. Space pauses, R replays and H toggles the controls. Use `/?pure` for a clean view.
 

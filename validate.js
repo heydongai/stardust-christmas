@@ -13,7 +13,7 @@ export function validate(o) {
   if (lines.some((l) => cnt(l) > 20)) err("line too long");
   if (!lines.some((l) => l.trim() !== "")) err("message empty");
   const raw = Array.isArray(o.photos) ? o.photos : [];
-  if (raw.length > 4) err("too many photos");
+  if (raw.length > 12) err("too many photos");
   const photos = [];
   for (const p of raw) {
     if (

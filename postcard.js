@@ -1,6 +1,14 @@
+import { count } from "./keepsake.js";
+import { cloud, shareCard } from "./private-link.js";
 import { readCard } from "./delivery.js";
 // Static markup only. Names, URLs and messages are assigned through DOM properties.
-export function postcard({ initial, makeLink, onPreview, onDownload }) {
+export function postcard({
+  onRecord,
+  initial,
+  makeLink,
+  onPreview,
+  onDownload,
+}) {
   const style = document.createElement("style");
   style.textContent = `
   #postcard {color-scheme:dark;box-sizing:border-box;width:min(450px,94vw);max-height:92vh;max-height:92dvh;padding:24px;border:1px solid #f9b8cb50;border-radius:23px;text-align:left;color:#ffe7eb;background:radial-gradient(ellipse at 70% -15%,#61304490,transparent 53%),#170f1b;box-shadow:0 28px 108px #0009;letter-spacing:.04em;overflow:auto}
@@ -16,8 +24,8 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
   #postcard input:not([type=file]),#postcard textarea{display:block;color:#fff3f6;background:#0c071161;border:1px solid #ffd9e222;border-radius:11px;font:16px/1.5 system-ui;width:100%;min-width:0;margin:5px 0 12px;padding:8px 11px;accent-color:#efafc1}
   #postcard textarea{resize:vertical;min-height:68px}
   #postcard :focus-visible{outline:2px solid #ffbdca;outline-offset:1px}
-  #postcard .pc-strip{display:flex;gap:10px;margin:7px 0 12px}
-  #postcard .pc-strip button{width:min(19vw,76px);aspect-ratio:1;position:relative;overflow:hidden;padding:0;border-radius:12px;font-size:24px;border-style:dashed}
+  #postcard .pc-strip{display:flex;overflow-x:auto;padding-bottom:3px;gap:10px;margin:7px 0 12px}
+  #postcard .pc-strip button{flex:none;width:min(19vw,76px);aspect-ratio:1;position:relative;overflow:hidden;padding:0;border-radius:12px;font-size:24px;border-style:dashed}
   #postcard .pc-strip img{width:100%;height:100%;object-fit:cover;display:block}
   #postcard .pc-strip span{position:absolute;right:3px;top:3px;border-radius:50%;background:#190f1bca;color:white;font:19px/24px system-ui;width:24px}
   #postcard .pc-primary{background:linear-gradient(110deg,#ffdfda,#f5acc6);color:#391522;font-weight:600}
@@ -32,6 +40,10 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
   #pc-share{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;width:min(92vw,380px);box-sizing:border-box;text-align:center;color:#fff1ef;font:14px/1.5 system-ui;pointer-events:none}
   #pc-share [hidden]{display:none!important}
   #pc-share button,#pc-share input{pointer-events:auto}
+  #pc-share .pc-back{font-size:13px;color:#ffdcda;padding:10px}
+  #pc-share .pc-bar button{padding:11px 8px;font-size:14px}
+  #pc-share .pc-bar .pc-film{flex:1;border:1px solid #ffdfd64d;border-radius:26px}
+  body.recording canvas{pointer-events:none}
   #pc-share .pc-bar{display:flex;align-items:center;gap:8px;border-radius:32px;background:#180f20e6;border:1px solid #f7c9d333;box-shadow:0 6px 24px #04020b66;padding:5px;backdrop-filter:blur(12px)}
   #pc-share button{-webkit-tap-highlight-color:transparent;font:500 15px/1.4 system-ui;color:#ffedee;padding:12px 16px;background:transparent;border:0;white-space:nowrap}
   #pc-share .pc-copy{flex:1;background:linear-gradient(110deg,#ffe1d8,#f4a8c1);border-radius:26px;color:#351425;font-weight:650}
@@ -58,7 +70,7 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
     <div class="pc-rows"><label>送给<input name="to" placeholder="收件人昵称" autocomplete="off"></label>
     <label>来自<input name="from" placeholder="你的昵称" autocomplete="off"></label></div>
     <label>想对 TA 说　·　最多两行，每行 20 字<textarea name="message" rows="2" placeholder="愿你的每个心愿，都有回音"></textarea></label>
-    <label for="pc-files">回忆照片　·　可选，最多 4 张</label>
+    <label for="pc-files">回忆照片　·　可选，最多 12 张</label>
     <input type="file" multiple accept="image/*" hidden id="pc-files">
     <div class="pc-strip"></div>
     <div class="pc-note">拿到链接的人都能看到你的祝福和照片。</div>
@@ -69,7 +81,7 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
   panel.hidden = true;
   panel.innerHTML = `<div class="pc-status" role="status"><span></span><button class="pc-save" hidden>保存离线贺卡</button></div>
     <div class="pc-link" hidden><input readonly aria-label="贺卡链接"></div>
-    <div class="pc-bar"><button class="pc-back">‹　修改</button><button class="pc-copy">复制分享链接</button></div>`;
+    <div class="pc-bar"><button class="pc-back">‹　修改</button><button class="pc-film">保存视频</button><button class="pc-copy">复制分享链接</button></div>`;
   document.body.append(panel);
   document.head.append(style);
   document.body.append(intro, dialog);
@@ -86,6 +98,57 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
     save = panel.querySelector(".pc-save"),
     send = panel.querySelector(".pc-copy");
   const fileMode = location.protocol === "file:";
+  if (cloud)
+    $(".pc-note").textContent =
+      "预览和保存视频都在本机完成。分享照片时会加密上传，链接有效期 7 天，持有链接即可查看。";
+  const film = panel.querySelector(".pc-film"),
+    back = panel.querySelector(".pc-back");
+  let videoFile;
+  function lock(v) {
+    back.disabled = send.disabled = film.disabled = v;
+  }
+  film.onclick = async () => {
+    const id = ++shareId;
+    result.hidden = true;
+    if (!videoFile) {
+      lock(true);
+      document.body.classList.add("recording");
+      save.hidden = true;
+      status.textContent = "正在生成视频，请保持页面打开";
+      try {
+        videoFile = await onRecord(draft, (x) => (status.textContent = x));
+        film.textContent = "保存到本地";
+        status.textContent = "视频已生成，点「保存到本地」";
+      } catch (e) {
+        status.textContent = e.message || "生成失败，请尝试系统浏览器";
+        save.hidden = false;
+      } finally {
+        lock(false);
+        document.body.classList.remove("recording");
+      }
+    }
+    if (!videoFile || id !== shareId) return;
+    if (
+      navigator.canShare?.({ files: [videoFile] }) &&
+      navigator.maxTouchPoints
+    ) {
+      try {
+        await navigator.share({ files: [videoFile] });
+        status.textContent = "已打开系统分享";
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return;
+      }
+    }
+    const a = document.createElement("a");
+    a.download = videoFile.name;
+    a.href = URL.createObjectURL(videoFile);
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    status.textContent = "请在下载列表中查看视频";
+  };
   let draft = null,
     shareId = 0;
   if (fileMode) send.textContent = "保存离线贺卡";
@@ -149,7 +212,7 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
         render();
       };
     });
-    if (photos.length < 4) {
+    if (photos.length < 12) {
       const add = document.createElement("button");
       add.textContent = "＋";
       add.setAttribute("aria-label", "添加照片");
@@ -162,9 +225,9 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
     const all = [...files.files],
       valid = all.filter((f) => f.type.startsWith("image/"));
     if (all.length !== valid.length) info.textContent = "仅支持图片文件。";
-    if (photos.length + valid.length > 4)
-      info.textContent = "最多 4 张，已忽略超出的照片。";
-    photos.push(...valid.slice(0, 4 - photos.length));
+    if (photos.length + valid.length > 12)
+      info.textContent = "最多 12 张，已忽略超出的照片。";
+    photos.push(...valid.slice(0, 12 - photos.length));
     files.value = "";
     render();
   };
@@ -192,6 +255,7 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
   save.onclick = download;
   panel.querySelector(".pc-back").onclick = () => {
     shareId++;
+    videoFile = null;
     panel.hidden = true;
     document.body.classList.remove("pc-view");
     edit(draft);
@@ -201,6 +265,20 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
     const id = ++shareId;
     status.textContent = "";
     save.hidden = true;
+    if (cloud && draft.photos.length && !link.value.includes("#c=")) {
+      lock(true);
+      status.textContent = "正在加密分享，链接 7 天有效…";
+      try {
+        link.value = await shareCard(link.value);
+        send.textContent = "复制分享链接";
+      } catch {
+        status.textContent = "分享暂不可用，请保存视频或离线贺卡";
+        save.hidden = false;
+        return;
+      } finally {
+        lock(false);
+      }
+    }
     const url = link.value;
     function selectAll() {
       link.focus({ preventScroll: true });
@@ -239,10 +317,13 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
         setTimeout(() => {
           if (id === shareId) status.textContent = "";
         }, 3000);
+      count("copy");
       link.blur();
       window.getSelection()?.removeAllRanges();
       status.textContent = draft.photos.length
-        ? "已复制，照片长链接可能被截断。"
+        ? cloud
+          ? "链接已复制，7 天内有效"
+          : "已复制，照片长链接可能被截断。"
         : "已复制，去微信粘贴发送吧";
       if (local) status.textContent = "仅本机可用，发给别人请用离线贺卡";
     } else {
@@ -286,6 +367,12 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
       if (id !== revision) return;
       setData(view);
       draft = data;
+      count("preview");
+      videoFile = null;
+      film.textContent = "保存视频";
+      if (!fileMode)
+        send.textContent =
+          cloud && data.photos.length ? "加密分享" : "复制分享链接";
       shareId++;
       link.value = url;
       result.hidden = save.hidden = true;
@@ -308,7 +395,7 @@ export function postcard({ initial, makeLink, onPreview, onDownload }) {
     message.value = data?.message ?? "";
     photos = Array.from(data?.photos ?? [])
       .filter((f) => f instanceof Blob)
-      .slice(0, 4);
+      .slice(0, 12);
     render();
     dialog.showModal();
     dialog.scrollTop = 0;

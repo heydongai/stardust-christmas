@@ -7,7 +7,7 @@ async function pack(data, full) {
   for (const blob of data.photos) {
     try {
       photos.push(
-        await mini(blob, full ? 63000 : Math.floor(16000 / data.photos.length)),
+        await mini(blob, full ? 63000 : Math.min(48000, Math.floor(180000 / data.photos.length))),
       );
     } catch {
       throw Error("照片无法处理，请换用较小的 JPEG 或 PNG 文件。");
@@ -28,7 +28,7 @@ export function readCard(hash = location.hash) {
     offline?.content ?? new URLSearchParams(hash.slice(1)).get("gift");
   if (!token) return null;
   try {
-    if (token.length > 480000 || !/^[\w-]+$/.test(token)) throw Error();
+    if (token.length > 1450000 || !/^[\w-]+$/.test(token)) throw Error();
     const raw = Uint8Array.from(
       atob(token.replaceAll("-", "+").replaceAll("_", "/")),
       (c) => c.charCodeAt(0),

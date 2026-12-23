@@ -76,6 +76,7 @@ function strokes() {
 }
 export function starWriting() {
   const canvas = document.createElement("canvas");
+  canvas.id="tree-writing";
   canvas.style.cssText =
     "position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:1";
   canvas.setAttribute("aria-hidden", "true");
