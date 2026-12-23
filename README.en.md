@@ -2,7 +2,7 @@
 
 [![Try the live tree](docs/try-en.svg)](https://heydongai.com/tree/)
 
-Open the interactive tree in your browser. No installation required. [中文](README.md)
+Open the interactive tree in your browser. Choose “拆开礼物 · 听原声” for music and fireworks or “静音观看” for silent playback. The live soundtrack is not bundled with the source code. [中文](README.md)
 
 [![Select the animation to open the interactive tree](docs/demo.webp)](https://heydongai.com/tree/)
 
