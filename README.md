@@ -104,3 +104,7 @@ npm test
 启动 npm run dev 后，在另一终端运行 node render.cjs http://localhost:5178/ （端口按实际替换）。需要安装 Chrome。输出目录 frames-4k 应为空。生成 648 张 3840×2160 JPEG，按 30 fps 播放为 21.6 秒。音乐不随源码分发。
 
 手势识别使用 MediaPipe。根据依赖自带的隐私说明，输入图像在设备上处理，MediaPipe 可能向 Google 发送性能与使用指标。手势默认关闭。
+
+### 导出检查
+
+导出后浏览器会重新解码本地视频，逐秒检查画面。检测失败时请保持页面在前台重试。默认合成配乐通过 MediaRecorder 录制。线上版另有固定原声母带，支持 WebCodecs 的设备按 24 fps 逐帧生成 MP4。frames.js 的音频读取仅适用于这一特定母带结构，不能直接替换为任意音频。仓库不含原声文件。

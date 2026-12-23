@@ -1,3 +1,5 @@
+import { encode } from "./frames.js";
+import { verifyFilm } from "./verify-film.js";
 export const brand = {
   name: "HeyDong",
   address: "heydongai.com/tree",
@@ -77,6 +79,42 @@ export async function record({
   );
   out.width = Math.round((innerWidth * scale) / 2) * 2;
   out.height = Math.round((innerHeight * scale) / 2) * 2;
+  if (source && window.VideoEncoder && window.VideoFrame) {
+    pause(true);
+    seek(0);
+    try {
+      const blob = await encode({
+        out,
+        source,
+        seconds,
+        map,
+        notify,
+        install: (v) => (job = v),
+        paint(canvas, t) {
+          ctx.drawImage(canvas, 0, 0, out.width, out.height);
+          const writing = document.getElementById("tree-writing");
+          if (writing && t >= 19.9)
+            ctx.drawImage(writing, 0, 0, out.width, out.height);
+          drawBrand(ctx, t, draft);
+        },
+      });
+      notify("正在检查成片…");
+      await verifyFilm(blob, seconds);
+      count("export");
+      await audio.close();
+      seek(0);
+      pause(false);
+      return new File([blob], "星尘圣诞夜.mp4", { type: "video/mp4" });
+    } catch (e) {
+      console.warn("逐帧编码失败", e.message);
+      if (document.hidden) {
+        await audio.close();
+        pause(false);
+        throw e;
+      }
+      notify("切换兼容录制…");
+    }
+  }
   const stream = out.captureStream(mobile ? 24 : 30);
   stream.addTrack(target.stream.getAudioTracks()[0]);
   const chunks = [];
@@ -161,6 +199,8 @@ export async function record({
     await done;
     const blob = new Blob(chunks, { type: mime.split(";")[0] });
     if (blob.size < 1024) throw Error("视频未生成，请重试");
+    notify("正在检查成片…");
+    await verifyFilm(blob, seconds);
     count("export");
     return new File(
       [blob],
