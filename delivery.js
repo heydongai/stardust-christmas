@@ -23,9 +23,9 @@ function encodeCard(data, photos) {
     bin += String.fromCharCode(...bytes.subarray(i, i + 16384));
   return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
-export function readCard() {
+export function readCard(hash = location.hash) {
   const token =
-    offline?.content ?? new URLSearchParams(location.hash.slice(1)).get("gift");
+    offline?.content ?? new URLSearchParams(hash.slice(1)).get("gift");
   if (!token) return null;
   try {
     if (token.length > 480000 || !/^[\w-]+$/.test(token)) throw Error();

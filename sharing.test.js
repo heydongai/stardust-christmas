@@ -49,15 +49,15 @@ try {
     .evaluateAll((imgs) => Promise.all(imgs.map((i) => i.decode())));
   await p.screenshot({ path: "screens/editor.jpg" });
   await p.click(".pc-primary");
-  await p.waitForSelector(".pc-link input");
+  await p.waitForSelector("#postcard-intro");
+  await p.click(".pc-copy");
   const url = await p.inputValue(".pc-link input");
   assert.ok(url.includes("#gift="));
   const saved = p.waitForEvent("download");
   await p.click(".pc-save");
   const file = join(tmp, "card.html");
   await (await saved).saveAs(file);
-  await p.click(".pc-preview");
-  await p.waitForSelector("#postcard-intro");
+
   await p.close();
   for (const offline of [false, true]) {
     const ctx = await browser.newContext({

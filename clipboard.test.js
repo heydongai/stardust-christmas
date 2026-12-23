@@ -27,20 +27,24 @@ try {
     }),
   );
   await p.locator(".pc-primary").tap();
+  await p.locator(".pc-copy").tap();
   const field = p.locator(".pc-link input");
   const url = await field.inputValue();
   assert(url.includes("#gift="));
   assert.equal(await p.evaluate(() => navigator.clipboard.readText()), url);
+  assert(await field.isHidden());
+  await p.locator(".pc-back").tap();
+  assert.equal(await p.inputValue("[name=to]"), "小鹿");
   await p.fill("[name=from]", "星星");
   assert(await field.isHidden());
   await p.evaluate(() => {
     document.execCommand = () => false;
   });
   await p.locator(".pc-primary").tap();
-  await p.locator(".pc-link button").first().tap();
+  await p.locator(".pc-copy").first().tap();
   const updated = await field.inputValue();
   assert.notEqual(updated, url);
-  assert.match(await p.innerText(".pc-info"), /全选/);
+  assert.match(await p.innerText(".pc-status"), /全选/);
   assert.deepEqual(
     await field.evaluate((e) => [
       e.selectionStart,
@@ -49,7 +53,8 @@ try {
     ]),
     [0, updated.length, 0],
   );
-  await p.locator(".pc-open").tap();
+  await p.goto(updated);
+  await p.reload();
   await p.waitForSelector("body.clean", { state: "attached" });
   assert.equal(new URL(p.url()).hash, new URL(updated).hash);
   assert.match(await p.textContent("#postcard-intro"), /小鹿/);
