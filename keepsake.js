@@ -1,5 +1,5 @@
 import { encode } from "./frames.js";
-import { verifyFilm } from "./verify-film.js";
+
 export const brand = {
   name: "HeyDong",
   address: "heydongai.com/tree",
@@ -51,169 +51,66 @@ export async function record({
   source,
   seconds,
   map,
-  score,
   pause,
   seek,
   draft,
   notify,
+  quality,
+  resize,
+  score,
 }) {
-  if (job) throw Error("正在录制");
-  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream)
-    throw Error("浏览器不支持录制，可保存离线贺卡");
-  const mime = [
-    "video/mp4;codecs=avc1.42E01F,mp4a.40.2",
-    "video/mp4",
-    "video/webm;codecs=vp8,opus",
-    "video/webm",
-  ].find((x) => MediaRecorder.isTypeSupported(x));
-  if (!mime) throw Error("当前浏览器无法编码视频");
-  const audio = new AudioContext(),
-    target = audio.createMediaStreamDestination(),
-    out = document.createElement("canvas"),
-    ctx = out.getContext("2d");
-  const mobile = navigator.maxTouchPoints > 0;
-  const scale = Math.min(
-    (mobile ? 1280 : 1920) / Math.max(innerWidth, innerHeight),
-    (mobile ? 720 : 1080) / Math.min(innerWidth, innerHeight),
-    2,
-  );
-  out.width = Math.round((innerWidth * scale) / 2) * 2;
-  out.height = Math.round((innerHeight * scale) / 2) * 2;
-  if (source && window.VideoEncoder && window.VideoFrame) {
-    pause(true);
-    seek(0);
-    try {
-      const blob = await encode({
-        out,
-        source,
-        seconds,
-        map,
-        notify,
-        install: (v) => (job = v),
-        paint(canvas, t) {
-          ctx.drawImage(canvas, 0, 0, out.width, out.height);
-          const writing = document.getElementById("tree-writing");
-          if (writing && t >= 19.9)
-            ctx.drawImage(writing, 0, 0, out.width, out.height);
-          drawBrand(ctx, t, draft);
-        },
-      });
-      notify("正在检查成片…");
-      await verifyFilm(blob, seconds);
-      count("export");
-      await audio.close();
-      seek(0);
-      pause(false);
-      return new File([blob], "星尘圣诞夜.mp4", { type: "video/mp4" });
-    } catch (e) {
-      console.warn("逐帧编码失败", e.message);
-      if (document.hidden) {
-        await audio.close();
-        pause(false);
-        throw e;
-      }
-      notify("切换兼容录制…");
-    }
-  }
-  const stream = out.captureStream(mobile ? 24 : 30);
-  stream.addTrack(target.stream.getAudioTracks()[0]);
-  const chunks = [];
-  let rec, src, timer, stop, abort;
-  const hidden = () => {
-    if (document.hidden) abort?.(Error("离开页面，录制已取消"));
-  };
+  if (job) throw Error("正在生成");
+  if (!window.VideoEncoder || !window.VideoFrame)
+    throw Error("浏览器不支持逐帧导出，请用新版 Safari 或 Chrome");
+  const portrait = innerHeight > innerWidth,
+    width = portrait ? quality : (quality * 16) / 9,
+    height = portrait ? (quality * 16) / 9 : quality;
+  const out = document.createElement("canvas");
+  out.width = width;
+  out.height = height;
+  const ctx = out.getContext("2d", { alpha: false });
+  pause(true);
   try {
-    await audio.resume();
-    if (source) {
-      const buffer = await (await fetch(source)).arrayBuffer();
-      src = audio.createBufferSource();
-      src.buffer = await audio.decodeAudioData(buffer);
-      src.connect(target);
-    }
-    pause(true);
     seek(0);
-    rec = new MediaRecorder(stream, {
-      mimeType: mime,
-      videoBitsPerSecond: mobile ? 4200000 : 8000000,
-      audioBitsPerSecond: 192000,
-    });
-    const done = new Promise((resolve, reject) => {
-      rec.ondataavailable = (e) => {
-        if (e.data.size) chunks.push(e.data);
-      };
-      rec.onstop = resolve;
-      rec.onerror = () => reject(Error("编码失败，请尝试系统浏览器"));
-      abort = reject;
-    });
-    document.addEventListener("visibilitychange", hidden);
-    const begin = audio.currentTime;
-    let previous = -1,
-      lastPaint = 0;
-    const video = stream.getVideoTracks()[0];
-    const stall = () => abort(Error("画面中断，请保持前台并重试"));
-    video.onended = stall;
-    const start = performance.now();
-
-    rec.start();
-    src?.start(begin);
-    job = {
-      time() {
-        return map(Math.min(seconds - 0.01, audio.currentTime - begin));
+    const blob = await encode({
+      out,
+      source,
+      score,
+      seconds,
+      map,
+      notify,
+      install: (v) => {
+        job = v;
+        if (v) resize(width, height);
       },
       paint(canvas, t) {
-        const elapsed = audio.currentTime - begin;
-        if (elapsed - lastPaint > 1.2 || video.muted) {
-          stall();
-          return;
-        }
-        if (lastPaint && elapsed - lastPaint < 1 / (mobile ? 26 : 33)) return;
-        lastPaint = elapsed;
-        if (score) score(audio, t, target);
-        ctx.drawImage(canvas, 0, 0, out.width, out.height);
+        if (canvas.width !== width || canvas.height !== height)
+          throw Error("渲染尺寸不足");
+        ctx.drawImage(canvas, 0, 0);
         const writing = document.getElementById("tree-writing");
-        if (writing && t >= 19.9)
-          ctx.drawImage(writing, 0, 0, out.width, out.height);
+        if (writing && t >= 19.9) ctx.drawImage(writing, 0, 0);
         drawBrand(ctx, t, draft);
-        video.requestFrame?.();
-        if (Math.floor(elapsed) !== previous) {
-          previous = Math.floor(elapsed);
-          notify(
-            "正在生成视频 · " +
-              Math.min(99, Math.round((elapsed * 100) / seconds)) +
-              "%",
-          );
-        }
       },
-    };
-    timer = setInterval(() => {
-      if (
-        performance.now() - start > seconds * 1000 + 2500 ||
-        audio.currentTime - begin - lastPaint > 1200 / 1000
-      )
-        return stall();
-      if (audio.currentTime - begin >= seconds && rec.state === "recording") {
-        if (lastPaint < seconds - 0.45) return stall();
-        rec.stop();
-      }
-    }, 80);
-    await done;
-    const blob = new Blob(chunks, { type: mime.split(";")[0] });
-    if (blob.size < 1024) throw Error("视频未生成，请重试");
-    notify("正在检查成片…");
-    await verifyFilm(blob, seconds);
+    });
     count("export");
     return new File(
       [blob],
-      "星尘圣诞夜." + (mime.includes("mp4") ? "mp4" : "webm"),
-      { type: blob.type },
+      "星尘圣诞夜-" + (quality === 2160 ? "4K" : quality + "p") + ".mp4",
+      { type: "video/mp4" },
+    );
+  } catch (e) {
+    console.warn(e.message);
+    throw Error(
+      document.hidden
+        ? "生成已中断，请保持页面打开"
+        : quality > 720
+          ? "生成失败，请降低清晰度再试"
+          : "生成失败，请用新版 Safari 或 Chrome",
     );
   } finally {
     job = null;
-    clearInterval(timer);
-    document.removeEventListener("visibilitychange", hidden);
-    if (rec?.state === "recording") rec.stop();
-    stream.getTracks().forEach((t) => t.stop());
-    await audio.close();
+    resize();
+    out.width = out.height = 1;
     seek(0);
     pause(false);
   }

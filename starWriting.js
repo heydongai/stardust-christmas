@@ -76,7 +76,7 @@ function strokes() {
 }
 export function starWriting() {
   const canvas = document.createElement("canvas");
-  canvas.id="tree-writing";
+  canvas.id = "tree-writing";
   canvas.style.cssText =
     "position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:1";
   canvas.setAttribute("aria-hidden", "true");
@@ -90,9 +90,10 @@ export function starWriting() {
       visible = false;
       return;
     }
-    const W = innerWidth,
-      H = innerHeight,
-      dpr = Math.min(2, devicePixelRatio || 1);
+    const [ew, eh] = (canvas.dataset.exportSize || "").split(",").map(Number);
+    const W = ew || innerWidth,
+      H = eh || innerHeight,
+      dpr = ew ? 1 : Math.min(2, devicePixelRatio || 1);
     if (
       canvas.width !== Math.round(W * dpr) ||
       canvas.height !== Math.round(H * dpr)

@@ -43,6 +43,7 @@ function original(mux, b) {
 export async function encode({
   out,
   source,
+  score,
   seconds,
   map,
   notify,
@@ -52,11 +53,12 @@ export async function encode({
   const fps = 24,
     total = Math.round(seconds * fps),
     stamp = (i) => Math.round((i * 1e6) / fps);
+  const ultra = Math.max(out.width, out.height) > 1920;
   const config = {
-    codec: "avc1.420028",
+    codec: ultra ? "avc1.420033" : "avc1.420028",
     width: out.width,
     height: out.height,
-    bitrate: 4600000,
+    bitrate: ultra ? 36000000 : 13000000,
     framerate: fps,
     latencyMode: "quality",
     avc: { format: "avc" },
@@ -70,7 +72,8 @@ export async function encode({
       audio: { codec: "aac", sampleRate: 44100, numberOfChannels: 2 },
       fastStart: "in-memory",
     });
-  original(mux, await (await fetch(source)).arrayBuffer());
+  if (source) original(mux, await (await fetch(source)).arrayBuffer());
+  else await music(mux, score, seconds);
   let i = 0,
     received = 0,
     fail,
@@ -79,6 +82,11 @@ export async function encode({
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
       try {
+        if (
+          !chunk.byteLength ||
+          Math.abs(chunk.timestamp - stamp(received)) > 2
+        )
+          throw Error("帧时间异常");
         mux.addVideoChunk(chunk, meta);
         received++;
       } catch (e) {
@@ -96,12 +104,12 @@ export async function encode({
       encoder.configure(config);
       document.addEventListener("visibilitychange", hidden);
       timer = setInterval(() => {
-        if (performance.now() - last > 8000) reject(Error("编码超时"));
+        if (performance.now() - last > 30000) reject(Error("编码超时"));
       }, 1000);
       install({
         time: () => map(Math.min(i, total - 1) / fps),
         paint(canvas, t) {
-          if (i === total || encoder.encodeQueueSize >= 4) return;
+          if (i === total || encoder.encodeQueueSize >= 2) return;
           try {
             paint(canvas, t);
             const f = new VideoFrame(out, {
@@ -125,12 +133,57 @@ export async function encode({
       });
     });
     if (received !== total) throw Error("帧数不足");
+    notify("正在封装 MP4…");
     mux.finalize();
+    if (!target.buffer?.byteLength) throw Error("封装失败");
     return new Blob([target.buffer], { type: "video/mp4" });
   } finally {
     install(null);
     clearInterval(timer);
     document.removeEventListener("visibilitychange", hidden);
     if (encoder.state !== "closed") encoder.close();
+  }
+}
+
+async function music(mux, score, seconds) {
+  if (!window.AudioEncoder) throw Error("需要支持 AAC 的浏览器");
+  const rate = 44100,
+    a = new OfflineAudioContext(2, seconds * rate, rate);
+  score(a, 0, a.destination, seconds);
+  const b = await a.startRendering();
+  let error;
+  const enc = new AudioEncoder({
+    output: (data, meta) => mux.addAudioChunk(data, meta),
+    error: (e) => (error = e),
+  });
+  try {
+    enc.configure({
+      codec: "mp4a.40.2",
+      numberOfChannels: 2,
+      sampleRate: rate,
+      bitrate: 160000,
+    });
+    for (let i = 0; i < b.length; i += 1024) {
+      const n = Math.min(1024, b.length - i),
+        data = new Float32Array(n * 2);
+      for (let c = 0; c < 2; c++)
+        data.set(b.getChannelData(c).subarray(i, i + n), c * n);
+      const f = new AudioData({
+        format: "f32-planar",
+        sampleRate: rate,
+        numberOfFrames: n,
+        numberOfChannels: 2,
+        timestamp: Math.round((i * 1e6) / rate),
+        data,
+      });
+      enc.encode(f);
+      f.close();
+      while (enc.encodeQueueSize > 64 && !error)
+        await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    await enc.flush();
+    if (error) throw error;
+  } finally {
+    if (enc.state !== "closed") enc.close();
   }
 }

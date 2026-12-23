@@ -10,7 +10,7 @@ Open the interactive tree in your browser. Choose “拆开礼物 · 听原声�
 
 1. On mobile, tap **照片与设置** (photos and settings), then **送给 TA** (make a card). On desktop, select **送给 TA** directly.
 2. Write a greeting. Optionally add up to 12 photos.
-3. Select **预览贺卡** to preview the card, then **加密分享** for photos or **复制分享链接** for text to copy the link. Paste it into your chat. Use **修改** to return to the editor.
+3. Select **预览贺卡**, choose 720p, 1080p or 4K and tap **保存视频** to export MP4. Text-only links remain available.
 
 If copying fails, copy the link from the text field manually. Anyone with the link can view its contents. If a chat app cuts the link short, choose **保存离线贺卡** to send an HTML file instead.
 
@@ -40,7 +40,7 @@ If the model download fails, [download the model](https://storage.googleapis.com
 
 Open http://localhost:5178/ and click **送给 TA**. Enter a greeting, optionally add up to 12 photos, then choose **预览贺卡** (preview) and **复制分享链接** (copy link). For offline use, choose **保存离线贺卡** after copying. Localhost links only work on your machine. To share a link, host the complete build on a public HTTPS site.
 
-**Live demo:** Preview and video recording run locally. Photo sharing uploads an encrypted card for seven days. Anyone with the full link can decrypt it.
+**Live demo:** Video export runs locally. Creating encrypted photo links is temporarily disabled. Existing links remain valid until expiry.
 
 **Default self-hosted privacy:** Links and exported files contain the greeting, names and any attached images. They are not encrypted. Anyone with a copy can read or forward them. Use only photos you have permission to share.
 

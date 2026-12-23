@@ -82,7 +82,7 @@ export function postcard({
   panel.innerHTML = `<div class="pc-status" role="status"><span></span><button class="pc-save" hidden>保存离线贺卡</button></div>
     <div class="pc-link" hidden><input readonly aria-label="贺卡链接"></div>
     <button class="pc-watch" hidden style="color:#ffdec6;font-size:15px;padding:10px">视频已生成　▷ 点击查看</button>
-    <div class="pc-bar"><button class="pc-back">‹　修改</button><button class="pc-film">保存视频</button><button class="pc-copy">复制分享链接</button></div>`;
+    <div class="pc-bar"><button class="pc-back">‹　修改</button><select aria-label="视频清晰度" style="color:#ffdfce;background:#221728;border:0;border-radius:20px;padding:8px"><option value="720">720p</option><option selected value="1080">1080p</option><option value="2160">4K</option></select><button class="pc-film" style="background:#ffcbd5;color:#351425">保存视频</button><button class="pc-copy">复制分享链接</button></div>`;
   document.body.append(panel);
   document.head.append(style);
   document.body.append(intro, dialog);
@@ -100,10 +100,17 @@ export function postcard({
     send = panel.querySelector(".pc-copy");
   const fileMode = location.protocol === "file:";
   if (cloud)
-    $(".pc-note").textContent =
-      "预览和保存视频都在本机完成。分享照片时会加密上传，链接有效期 7 天，持有链接即可查看。";
+    $(".pc-note").textContent = "预览和保存视频都在本机完成。照片不会上传。";
   const film = panel.querySelector(".pc-film"),
     back = panel.querySelector(".pc-back");
+  const quality = panel.querySelector("select");
+  quality.onchange = () => {
+    videoFile = null;
+    watch.hidden = true;
+    film.textContent = "保存视频";
+    status.textContent =
+      quality.value === "2160" ? "4K 生成较慢，请保持页面打开" : "";
+  };
   let videoFile;
   const watch = panel.querySelector(".pc-watch");
   watch.onclick = () => {
@@ -138,7 +145,7 @@ export function postcard({
     player.play().catch(() => {});
   };
   function lock(v) {
-    back.disabled = send.disabled = film.disabled = v;
+    quality.disabled = back.disabled = send.disabled = film.disabled = v;
   }
   film.onclick = async () => {
     const id = ++shareId;
@@ -149,7 +156,11 @@ export function postcard({
       save.hidden = true;
       status.textContent = "正在生成视频，请保持页面打开";
       try {
-        videoFile = await onRecord(draft, (x) => (status.textContent = x));
+        videoFile = await onRecord(
+          draft,
+          (x) => (status.textContent = x),
+          Number(quality.value),
+        );
         watch.hidden = false;
         film.textContent = "保存到本地";
         status.textContent = "视频已生成，点「保存到本地」";
@@ -296,6 +307,7 @@ export function postcard({
     edit(draft);
   };
   send.onclick = async () => {
+    if (send.hidden) return;
     if (fileMode) return download();
     const id = ++shareId;
     status.textContent = "";
@@ -409,6 +421,7 @@ export function postcard({
       if (!fileMode)
         send.textContent =
           cloud && data.photos.length ? "加密分享" : "复制分享链接";
+      send.hidden = cloud && !!data.photos.length && !fileMode;
       shareId++;
       link.value = url;
       result.hidden = save.hidden = true;

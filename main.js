@@ -56,7 +56,19 @@ const fx = new EffectComposer(renderer);
 fx.addPass(new RenderPass(scene, camera));
 fx.addPass(new UnrealBloomPass(new T.Vector2(640, 480), 0.235, 0.15, 1.05));
 fx.addPass(new OutputPass());
-function resize() {
+function resize(width, height) {
+  if (width && height) {
+    renderer.setPixelRatio(1);
+    renderer.setSize(width, height, false);
+    fx.setSize(width, height);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    document.getElementById("tree-writing").dataset.exportSize =
+      width + "," + height;
+    return;
+  }
+  const layer = document.getElementById("tree-writing");
+  if (layer) delete layer.dataset.exportSize;
   let w = innerWidth,
     h = innerHeight,
     d = Math.min(devicePixelRatio, 2, 3840 / Math.max(w, h));
@@ -67,7 +79,9 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 resize();
-onresize = resize;
+onresize = () => {
+  if (!job) resize();
+};
 const sky = fireworks(camera),
   snowing = flurries(camera),
   celebrate = solstice(scene, camera);
@@ -308,10 +322,12 @@ async function onPreview(data) {
   last = performance.now();
 }
 const card = postcard({
-  onRecord: (draft, notify) => {
+  onRecord: (draft, notify, quality) => {
     stopHands();
     return record({
       seconds: 26,
+      quality,
+      resize,
       map: (x) => x,
       score,
       pause,
@@ -414,7 +430,7 @@ function frame(now) {
 }
 last = performance.now();
 requestAnimationFrame(frame);
-function score(audio, t, output = audio.destination) {
+function score(audio, t, output = audio.destination, horizon = 0.18) {
   const a = audio,
     n = a.currentTime;
   let s = score._;
@@ -428,7 +444,7 @@ function score(audio, t, output = audio.destination) {
   s.t = t;
   s.n = n;
   if (t < 0 || t >= 60) return;
-  const end = Math.min(60, t + 0.18);
+  const end = Math.min(60, t + horizon);
   function note(p, x, d, v, w = "sine", r = 0.008) {
     if (x < s.end || x >= end || x < t - 0.03) return;
     const o = a.createOscillator(),
@@ -505,5 +521,8 @@ if (!initial && new URLSearchParams(location.search).has("create")) {
 }
 
 let filmPaused;
- document.addEventListener("film-open",()=>{filmPaused=paused;pause(true)});
- document.addEventListener("film-close",()=>pause(filmPaused));
+document.addEventListener("film-open", () => {
+  filmPaused = paused;
+  pause(true);
+});
+document.addEventListener("film-close", () => pause(filmPaused));
